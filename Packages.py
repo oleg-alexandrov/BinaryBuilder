@@ -213,52 +213,6 @@ class libgeotiff(CMakePackage):
             '-DBUILD_SHARED_LIBS=ON',
             '-DBUILD_STATIC_LIBS=OFF'] )
 
-class gdal(Package):
-    src     = 'http://download.osgeo.org/gdal/2.0.2/gdal202.zip'
-    chksum  = '91c1ce0e5156ab0e2671ae9133324e52f12c73b8'
-    patches = 'patches/gdal'
-
-    @stage
-    def configure(self):
-        # Parts of GDAL will attempt to load libproj manual (something
-        # we can't see or correct in the elf tables). This sed should
-        # correct that problem.
-        asp_deps_dir = self.env['ASP_DEPS_DIR']
-        self.env['LDFLAGS'] += ' -Wl,-rpath -Wl,%s/lib -L%s/lib -ljpeg -lproj' % (asp_deps_dir, asp_deps_dir)
-        # TODO: This may no longer be necessary.
-        self.helper('sed', '-ibak', '-e', 's/libproj./libproj.0./g', 'ogr/ogrct.cpp')
-
-        w = ['threads', 'libtiff', 'geotiff=' + self.env['ASP_DEPS_DIR'],
-             'jpeg=' + self.env['ASP_DEPS_DIR'],
-             'png', 'zlib', 'pam',
-             'openjpeg=' + self.env['ASP_DEPS_DIR'],
-             'geos=' + self.env['ASP_DEPS_DIR'],
-             'liblzma='+ self.env['ASP_DEPS_DIR'],
-             'curl']
-        wo = \
-            '''bsb cfitsio dods-root dwg-plt dwgdirect ecw epsilon expat expat-inc expat-lib fme
-               gif grass hdf4 hdf5 idb ingres jasper jp2mrsid kakadu libgrass
-               macosx-framework mrsid msg mysql netcdf oci oci-include oci-lib odbc ogdi pcidsk
-               pcraster perl pg php pymoddir python sde sde-version spatialite sqlite3
-               static-proj4 xerces xerces-inc xerces-lib libiconv-prefix libiconv xml2 pcre
-               freexl json-c kea libkml'''.split()
-
-        self.helper('./autogen.sh')
-        super(gdal,self).configure(with_=w, without=wo, disable='static', enable='shared')
-
-    @stage
-    def install(self):
-        super(gdal, self).install()
-        # Copy gdal_translate and gdalinfo to libexec, as we want it
-        # to be hidden there in the released ASP distribution.
-        progs = ['gdalinfo', 'gdal_translate']
-        libexec = P.join( self.env['INSTALL_DIR'], 'libexec' )
-        self.helper('mkdir', '-p', libexec)
-        for prog in progs:
-            cmd = ['cp', '-vf', P.join( self.env['INSTALL_DIR'], 'bin',
-                                        prog ), libexec]
-            self.helper(*cmd)
-
 class ilmbase(Package):
     src     = 'http://download.savannah.nongnu.org/releases/openexr/ilmbase-1.0.2.tar.gz'
     chksum  = 'fe6a910a90cde80137153e25e175e2b211beda36'
